@@ -30,6 +30,7 @@ namespace syncomp
             new NotEmitter(),
             new OrEmitter(),
             new ParenGroupEmitter(),
+            new PostfixUpdateEmitter(),
             new ReturnEmitter(),
             new StringLiteralEmitter(),
             new SubtractionEmitter(),

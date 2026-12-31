@@ -110,7 +110,10 @@ namespace syncomp
                 else
                 {
                     var tkn = tokens[i];
-                    node = new Identifier(token.Token, tkn.File, tkn.Line, tkn.Column);
+                    var identifier = new Identifier(token.Token, tkn.File, tkn.Line, tkn.Column);
+                    if (token is PostfixToken postfix)
+                        return (i, new PostfixUpdate(identifier, postfix.Operator));
+                    node = identifier;
                 }
             }
 

@@ -14,6 +14,8 @@ namespace syncomp
         {
             var tkn = tokens[i];
             var previousAstNode = nodes.Pop();
+            if (previousAstNode is PostfixUpdate)
+                throw new ParseException(i, tokens, nodes, "Cannot assign to a postfix expression");
             var nextTerminator = GetNextTerminator(i, tokens);
             var tokensToParse = tokens.GetRange(i + 1, (nextTerminator - i) - 1);
             i = nextTerminator;
