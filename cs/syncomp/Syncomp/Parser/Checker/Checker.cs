@@ -383,6 +383,53 @@ namespace syncomp
                 }
             }
             #endregion
+            #region "PostfixUpdate"
+            // The checker otherwise skips these binary expressions. Only inspect
+            // their updates, leaving diagnostics for existing programs unchanged.
+            void CheckUpdates(AstNode expression)
+            {
+                switch (expression)
+                {
+                    case Addition add: CheckUpdates(add.Left); CheckUpdates(add.Right); break;
+                    case Subtraction sub: CheckUpdates(sub.Left); CheckUpdates(sub.Right); break;
+                    case Multiplication mul: CheckUpdates(mul.Left); CheckUpdates(mul.Right); break;
+                    case Division div: CheckUpdates(div.Left); CheckUpdates(div.Right); break;
+                    case Mod mod: CheckUpdates(mod.Left); CheckUpdates(mod.Right); break;
+                    case LessThan lt: CheckUpdates(lt.Left); CheckUpdates(lt.Right); break;
+                    case LessThanOrEqual le: CheckUpdates(le.Left); CheckUpdates(le.Right); break;
+                    case GreaterThan gt: CheckUpdates(gt.Left); CheckUpdates(gt.Right); break;
+                    case GreaterThanOrEqual ge: CheckUpdates(ge.Left); CheckUpdates(ge.Right); break;
+                    case And andNode: CheckUpdates(andNode.Left); CheckUpdates(andNode.Right); break;
+                    case Or orNode: CheckUpdates(orNode.Left); CheckUpdates(orNode.Right); break;
+                    case Not notNode: CheckUpdates(notNode.Parameter); break;
+                    case PostfixUpdate update:
+                        var errors = Check(update.Parameter, ctx);
+                        diagnostics.AddRange(errors);
+                        if (!errors.Any() && !update.Parameter.NodeType.Equals(ParserContext.NativeTypes.LangInt))
+                            diagnostics.Add(new Diagnostic(update.File, update.Line, update.Column, 2,
+                                "Postfix ++ and -- require an int variable", DiagnosticCode.InvalidTypes));
+                        break;
+                    // These nodes already visit their own children when checked directly.
+                    case BitwiseAnd b when expression != node: CheckUpdates(b.Left); CheckUpdates(b.Right); break;
+                    case BitwiseOr b when expression != node: CheckUpdates(b.Left); CheckUpdates(b.Right); break;
+                    case Equal eq when expression != node: CheckUpdates(eq.Left); CheckUpdates(eq.Right); break;
+                    case BitwiseNot b when expression != node: CheckUpdates(b.Parameter); break;
+                    case As cast when expression != node: CheckUpdates(cast.From); break;
+                    case Ternary t when expression != node:
+                        CheckUpdates(t.Condition); CheckUpdates(t.Left); CheckUpdates(t.Right);
+                        break;
+                    case FunctionCall call when expression != node:
+                        foreach (var parameter in call.Parameters)
+                            CheckUpdates(parameter);
+                        break;
+                    case ParenGroup group when expression != node:
+                        foreach (var child in group.Nodes)
+                            CheckUpdates(child);
+                        break;
+                }
+            }
+            CheckUpdates(node);
+            #endregion
             #region "Incr"
             if (node is Incr incrNode)
             {

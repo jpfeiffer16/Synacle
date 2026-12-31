@@ -133,7 +133,7 @@ namespace syncomp
 
         protected bool IsExpressionNode(AstNode node)
         {
-            return node is Identifier || node is IntegerLiteral || node is StringLiteral;
+            return node is Identifier || node is IntegerLiteral || node is StringLiteral || node is PostfixUpdate;
         }
     }
 }
